@@ -18,15 +18,15 @@ const fetcher = async (pathname) => {
   return response.json();
 };
 
-// async function sendRequest(url, { arg }) {
-//   return fetch(`${BASE_URL}/${url}`, {
-//     method: "PATCH",
-//     headers: {
-//       "Content-Type": "application/json",
-//       Authorization: AUTHORIZATION,
-//     },
-//     body: JSON.stringify(arg),
-//   }).then((res) => res.json());
-// }
+async function sendRequest(url, { arg }) {
+  return fetch(`${BASE_URL}/${url}`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: AUTHORIZATION,
+    },
+    body: JSON.stringify(arg),
+  }).then((res) => res.json());
+}
 
 export { fetcher };
