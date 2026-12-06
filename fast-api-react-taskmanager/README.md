@@ -41,6 +41,8 @@
   - `Filters.jsx`, `Sorting.jsx`, `Header.jsx`, `LoadButton.jsx` — элементы управления и навигации.
 - `Dockerfile`, `package.json`, `vite.config.js` — сборка и запуск.
 
+[Подробнее можно ознакомиться тут](\client\README.md)
+
 ---
 
 ## Запуск проекта
