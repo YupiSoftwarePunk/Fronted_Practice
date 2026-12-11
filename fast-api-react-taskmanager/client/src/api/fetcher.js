@@ -1,4 +1,4 @@
-const BASE_URL = "http://localhost:8000/api/v1/";
+const BASE_URL = "http://localhost:8000/api/v1";
 const AUTHORIZATION = "Basic hS2sfS44wcl1sa2j";
 
 function buildUrl(path) {

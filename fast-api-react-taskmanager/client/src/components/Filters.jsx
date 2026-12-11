@@ -1,66 +1,87 @@
-export const Filters = () => {
-    return (
-        <section class="main__filter filter container">
-          <input
-            type="radio"
-            id="filter__all"
-            class="filter__input visually-hidden"
-            name="filter"
-            checked
-          />
-          <label for="filter__all" class="filter__label">
-            All <span class="filter__all-count">13</span>
-          </label>
-          <input
-            type="radio"
-            id="filter__overdue"
-            class="filter__input visually-hidden"
-            name="filter"
-            disabled
-          />
-          <label for="filter__overdue" class="filter__label">
-            Overdue <span class="filter__overdue-count">0</span>
-          </label>
-          <input
-            type="radio"
-            id="filter__today"
-            class="filter__input visually-hidden"
-            name="filter"
-            disabled
-          />
-          <label for="filter__today" class="filter__label">
-            Today <span class="filter__today-count">0</span>
-          </label>
-          <input
-            type="radio"
-            id="filter__favorites"
-            class="filter__input visually-hidden"
-            name="filter"
-          />
-          <label for="filter__favorites" class="filter__label">
-            Favorites <span class="filter__favorites-count">1</span>
-          </label>
-          <input
-            type="radio"
-            id="filter__repeating"
-            class="filter__input visually-hidden"
-            name="filter"
-          />
-          <label for="filter__repeating" class="filter__label">
-            Repeating <span class="filter__repeating-count">1</span>
-          </label>
-          <input
-            type="radio"
-            id="filter__archive"
-            class="filter__input visually-hidden"
-            name="filter"
-          />
-          <label for="filter__archive" class="filter__label">
-            Archive <span class="filter__archive-count">115</span>
-          </label>
+export const Filters = ({ filters = {}, onChangeFilters }) => {
+  const activeFilter = filters.filter || "all";
 
+  const handleChange = (value) => {
+    if (onChangeFilters) {
+      onChangeFilters({ ...filters, filter: value });
+    }
+  };
 
+  return (
+    <section className="main__filter filter container">
+      <input
+        type="radio"
+        id="filter__all"
+        className="filter__input visually-hidden"
+        name="filter"
+        checked={activeFilter === "all"}
+        onChange={() => handleChange("all")}
+      />
+      <label htmlFor="filter__all" className="filter__label">
+        All <span className="filter__all-count">13</span>
+      </label>
 
-        </section>
-    );
-}
+      <input
+        type="radio"
+        id="filter__overdue"
+        className="filter__input visually-hidden"
+        name="filter"
+        disabled
+        checked={activeFilter === "overdue"}
+        onChange={() => handleChange("overdue")}
+      />
+      <label htmlFor="filter__overdue" className="filter__label">
+        Overdue <span className="filter__overdue-count">0</span>
+      </label>
+
+      <input
+        type="radio"
+        id="filter__today"
+        className="filter__input visually-hidden"
+        name="filter"
+        disabled
+        checked={activeFilter === "today"}
+        onChange={() => handleChange("today")}
+      />
+      <label htmlFor="filter__today" className="filter__label">
+        Today <span className="filter__today-count">0</span>
+      </label>
+
+      <input
+        type="radio"
+        id="filter__favorites"
+        className="filter__input visually-hidden"
+        name="filter"
+        checked={activeFilter === "favorites"}
+        onChange={() => handleChange("favorites")}
+      />
+      <label htmlFor="filter__favorites" className="filter__label">
+        Favorites <span className="filter__favorites-count">1</span>
+      </label>
+
+      <input
+        type="radio"
+        id="filter__repeating"
+        className="filter__input visually-hidden"
+        name="filter"
+        checked={activeFilter === "repeating"}
+        onChange={() => handleChange("repeating")}
+      />
+      <label htmlFor="filter__repeating" className="filter__label">
+        Repeating <span className="filter__repeating-count">1</span>
+      </label>
+
+      <input
+        type="radio"
+        id="filter__archive"
+        className="filter__input visually-hidden"
+        name="filter"
+        checked={activeFilter === "archive"}
+        onChange={() => handleChange("archive")}
+      />
+      <label htmlFor="filter__archive" className="filter__label">
+        Archive <span className="filter__archive-count">115</span>
+      </label>
+    </section>
+  );
+};

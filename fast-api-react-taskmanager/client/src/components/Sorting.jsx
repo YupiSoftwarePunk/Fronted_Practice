@@ -1,18 +1,17 @@
 export const Sorting = () => {
-    return (
-        <section class="board container">
-            <div class="board__sort-list">
-            <a href="#" class="board__sort-item">
-                SORT BY DEFAULT
-            </a>
-            <a href="#" class="board__sort-item">
-                SORT BY DATE up
-            </a>
-            <a href="#" class="board__sort-item">
-                SORT BY DATE down
-            </a>
-            </div>
-            <LoadButton/>
-        </section>
-    );
-}
+  return (
+    <section className="board container">
+      <div className="board__sort-list">
+        <a href="#" className="board__sort-item">
+          SORT BY DEFAULT
+        </a>
+        <a href="#" className="board__sort-item">
+          SORT BY DATE up
+        </a>
+        <a href="#" className="board__sort-item">
+          SORT BY DATE down
+        </a>
+      </div>
+    </section>
+  );
+};
