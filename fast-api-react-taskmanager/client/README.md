@@ -1,16 +1,53 @@
-# React + Vite
+# TaskManager (Client)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Клиентское веб-приложение для управления задачами, переписанное с vanilla JS на **React**. Вся логика интерфейса и работа с данными на клиенте реализованы во фронтенд-части и запускаются через **Docker**. Бэкенд-часть на Python здесь не описывается — фокус только на клиенте.
 
-Currently, two official plugins are available:
+---
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Основные возможности
 
-## React Compiler
+* **Создание, редактирование и удаление карточек задач:** можно добавить новую задачу, отредактировать существующую, отправить в архив или добавить в избранное.
+* **Гибкая настройка задач:**
+  * **Цвет:** карточкам можно задавать цвет и менять его в любой момент при редактировании.
+  * **Дата (дедлайн):** дату можно как указать, так и не задавать вовсе.
+  * **Просроченные задачи:** карточки с истёкшим сроком автоматически выделяются красным цветом.
+  * **Повторение (периодичность):** можно настроить и менять повторяемость задачи (например, по дням недели).
+* **Фильтрация и счётчики:** быстрое переключение между категориями с актуальными счётчиками количества задач:
+  * `All` — все активные задачи;
+  * `Overdue` — просроченные задачи (подсчитываются и отображаются без скрытия самих задач из списка);
+  * `Today` — задачи на сегодняшний день;
+  * `Favorites` — избранные задачи;
+  * `Repeating` — повторяющиеся задачи;
+  * `Archive` — задачи в архиве.
+* **Сортировка:**
+  * `SORT BY DEFAULT` — исходный порядок;
+  * `SORT BY DATE up` — по возрастанию даты;
+  * `SORT BY DATE down` — по убыванию даты.
+* **Пагинация и кеширование через SWR:** для работы с API и кеширования запросов используется **SWR** (поддерживается подгрузка задач кнопкой «Загрузить ещё» и ревалидация после изменений).
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+---
 
-## Expanding the ESLint configuration
+## Стек технологий
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+* **React** (функциональные компоненты, хуки `useState`, `useEffect`, `useMemo`, `useCallback`, `useRef`)
+* **SWR** — получение, кеширование и обновление данных с бэкенда
+* **Docker / Docker Compose** — сборка и запуск фронтенда в контейнере
+
+---
+
+## Структура клиентской части
+
+* `src/App.jsx` — корневой компонент приложения, хранит активный фильтр, сортировку, счётчики и состояние создания новой задачи.
+* `src/components/Filters.jsx` — панель фильтров и счётчиков (`All`, `Overdue`, `Today`, `Favorites`, `Repeating`, `Archive`).
+* `src/components/Sorting.jsx` — панель переключения сортировки (`default`, `date_asc`, `date_desc`).
+* `src/components/CardContainer.jsx` — загрузка задач через SWR, фильтрация, сортировка, подсчёт счётчиков и рендер списка карточек / пагинации.
+* `src/components/Card.jsx` — отображение карточки задачи (цвет, статус просрочки, дата, повторяемость, быстрые действия и переход в редактирование).
+* `src/components/NewTaskCard.jsx` и `src/components/EditTaskCard.jsx` — создание и редактирование задач.
+
+---
+
+## Запуск фронтенда в Docker
+
+```bash
+# Сборка и запуск контейнера фронтенда
+docker compose up --build client
