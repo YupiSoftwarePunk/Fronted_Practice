@@ -4,24 +4,30 @@ import { Card } from "./Card";
 import { LoadButton } from "./LoadButton";
 import { NewTaskCard } from "./NewTaskCard";
 
-function getTaskId(task) {
+const getTaskId = (task) => {
   return task?.id ?? task?.task_id;
-}
+};
 
-function isArchivedTask(task) {
+const isArchivedTask = (task) => {
   return Boolean(task?.is_archived ?? task?.archived);
-}
+};
 
-function isFavoriteTask(task) {
+const isFavoriteTask = (task) => {
   return Boolean(task?.is_favorite ?? task?.favorite);
-}
+};
 
-function hasRepeatingDays(task) {
+const hasRepeatingDays = (task) => {
   if (task?.repeating_days && typeof task.repeating_days === "object") {
     return Object.values(task.repeating_days).some(Boolean);
   }
   return false;
-}
+};
+
+const isRepeatingTask = (task) => {
+  return Boolean(
+    task?.is_repeating || task?.repeating || hasRepeatingDays(task)
+  );
+};
 
 function getTaskDateValue(task) {
   const raw = task.deadline || task.due_date || task.date;
@@ -87,9 +93,7 @@ function applyFilter(tasks, activeFilter) {
     case "today":
       return activeTasks.filter((task) => isTodayTask(task));
     case "repeating":
-      return activeTasks.filter((task) =>
-        Boolean(task.is_repeating || task.repeating || hasRepeatingDays(task))
-      );
+      return activeTasks.filter((task) => isRepeatingTask(task));
     case "all":
     default:
       return activeTasks;
@@ -118,8 +122,11 @@ export const CardContainer = ({
   filters = {},
   sortBy = "default",
   onTotalCountChange,
-  onArchiveCountChange,
+  onOverdueCountChange,
+  onTodayCountChange,
   onFavoritesCountChange,
+  onRepeatingCountChange,
+  onArchiveCountChange,
   isCreating = false,
   onCloseCreating,
 }) => {
@@ -146,8 +153,11 @@ export const CardContainer = ({
 
   const prevCountsRef = useRef({
     active: null,
-    archived: null,
+    overdue: null,
+    today: null,
     favorites: null,
+    repeating: null,
+    archived: null,
   });
 
   const mergeWithOverrides = useCallback(
@@ -175,14 +185,21 @@ export const CardContainer = ({
     return mergedPaginatedTasks;
   }, [allTasksSummary, mergeWithOverrides, mergedPaginatedTasks]);
 
-  const activeCount = useMemo(
-    () => mergedAllTasks.filter((task) => !isArchivedTask(task)).length,
+  const activeTasksList = useMemo(
+    () => mergedAllTasks.filter((task) => !isArchivedTask(task)),
     [mergedAllTasks]
   );
 
-  const archivedCount = useMemo(
-    () => mergedAllTasks.filter((task) => isArchivedTask(task)).length,
-    [mergedAllTasks]
+  const activeCount = activeTasksList.length;
+
+  const overdueCount = useMemo(
+    () => activeTasksList.filter((task) => isOverdueTask(task)).length,
+    [activeTasksList]
+  );
+
+  const todayCount = useMemo(
+    () => activeTasksList.filter((task) => isTodayTask(task)).length,
+    [activeTasksList]
   );
 
   const favoritesCount = useMemo(
@@ -190,37 +207,45 @@ export const CardContainer = ({
     [mergedAllTasks]
   );
 
+  const repeatingCount = useMemo(
+    () => activeTasksList.filter((task) => isRepeatingTask(task)).length,
+    [activeTasksList]
+  );
+
+  const archivedCount = useMemo(
+    () => mergedAllTasks.filter((task) => isArchivedTask(task)).length,
+    [mergedAllTasks]
+  );
+
   useEffect(() => {
-    if (
-      prevCountsRef.current.active !== activeCount &&
-      typeof onTotalCountChange === "function"
-    ) {
-      prevCountsRef.current.active = activeCount;
-      onTotalCountChange(activeCount);
-    }
+    const checks = [
+      ["active", activeCount, onTotalCountChange],
+      ["overdue", overdueCount, onOverdueCountChange],
+      ["today", todayCount, onTodayCountChange],
+      ["favorites", favoritesCount, onFavoritesCountChange],
+      ["repeating", repeatingCount, onRepeatingCountChange],
+      ["archived", archivedCount, onArchiveCountChange],
+    ];
 
-    if (
-      prevCountsRef.current.archived !== archivedCount &&
-      typeof onArchiveCountChange === "function"
-    ) {
-      prevCountsRef.current.archived = archivedCount;
-      onArchiveCountChange(archivedCount);
-    }
-
-    if (
-      prevCountsRef.current.favorites !== favoritesCount &&
-      typeof onFavoritesCountChange === "function"
-    ) {
-      prevCountsRef.current.favorites = favoritesCount;
-      onFavoritesCountChange(favoritesCount);
+    for (const [key, value, callback] of checks) {
+      if (prevCountsRef.current[key] !== value && typeof callback === "function") {
+        prevCountsRef.current[key] = value;
+        callback(value);
+      }
     }
   }, [
     activeCount,
-    archivedCount,
+    overdueCount,
+    todayCount,
     favoritesCount,
+    repeatingCount,
+    archivedCount,
     onTotalCountChange,
-    onArchiveCountChange,
+    onOverdueCountChange,
+    onTodayCountChange,
     onFavoritesCountChange,
+    onRepeatingCountChange,
+    onArchiveCountChange,
   ]);
 
   const handleTaskUpdated = useCallback((updatedTask) => {

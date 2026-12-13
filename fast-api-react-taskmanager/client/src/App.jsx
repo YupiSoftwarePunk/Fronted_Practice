@@ -9,8 +9,11 @@ function App() {
   const [filters, setFilters] = useState({ filter: "all" });
   const [sortBy, setSortBy] = useState("default");
   const [totalCount, setTotalCount] = useState(0);
-  const [archiveCount, setArchiveCount] = useState(0);
+  const [overdueCount, setOverdueCount] = useState(0);
+  const [todayCount, setTodayCount] = useState(0);
   const [favoritesCount, setFavoritesCount] = useState(0);
+  const [repeatingCount, setRepeatingCount] = useState(0);
+  const [archiveCount, setArchiveCount] = useState(0);
   const [isCreating, setIsCreating] = useState(false);
 
   return (
@@ -23,16 +26,22 @@ function App() {
         filters={filters}
         onChangeFilters={setFilters}
         totalCount={totalCount}
-        archiveCount={archiveCount}
+        overdueCount={overdueCount}
+        todayCount={todayCount}
         favoritesCount={favoritesCount}
+        repeatingCount={repeatingCount}
+        archiveCount={archiveCount}
       />
       <Sorting sortBy={sortBy} onChangeSort={setSortBy} />
       <CardContainer
         filters={filters}
         sortBy={sortBy}
         onTotalCountChange={setTotalCount}
-        onArchiveCountChange={setArchiveCount}
+        onOverdueCountChange={setOverdueCount}
+        onTodayCountChange={setTodayCount}
         onFavoritesCountChange={setFavoritesCount}
+        onRepeatingCountChange={setRepeatingCount}
+        onArchiveCountChange={setArchiveCount}
         isCreating={isCreating}
         onCloseCreating={() => setIsCreating(false)}
       />

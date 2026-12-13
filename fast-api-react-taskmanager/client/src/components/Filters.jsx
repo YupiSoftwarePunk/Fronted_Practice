@@ -2,8 +2,11 @@ export const Filters = ({
   filters = {},
   onChangeFilters,
   totalCount = 0,
-  archiveCount = 0,
+  overdueCount = 0,
+  todayCount = 0,
   favoritesCount = 0,
+  repeatingCount = 0,
+  archiveCount = 0,
 }) => {
   const activeFilter = filters.filter || "all";
 
@@ -36,7 +39,7 @@ export const Filters = ({
         onChange={() => handleChange("overdue")}
       />
       <label htmlFor="filter__overdue" className="filter__label">
-        Overdue <span className="filter__overdue-count">0</span>
+        Overdue <span className="filter__overdue-count">{overdueCount}</span>
       </label>
 
       <input
@@ -48,7 +51,7 @@ export const Filters = ({
         onChange={() => handleChange("today")}
       />
       <label htmlFor="filter__today" className="filter__label">
-        Today <span className="filter__today-count">0</span>
+        Today <span className="filter__today-count">{todayCount}</span>
       </label>
 
       <input
@@ -72,7 +75,7 @@ export const Filters = ({
         onChange={() => handleChange("repeating")}
       />
       <label htmlFor="filter__repeating" className="filter__label">
-        Repeating <span className="filter__repeating-count">1</span>
+        Repeating <span className="filter__repeating-count">{repeatingCount}</span>
       </label>
 
       <input
