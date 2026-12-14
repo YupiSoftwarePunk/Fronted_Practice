@@ -1,7 +1,22 @@
 const ALLOWED_CARD_COLORS = ["black", "blue", "yellow", "pink", "red"];
 
-function getCardColorClass(color) {
+const getCardColorClass = (color) => {
   return ALLOWED_CARD_COLORS.includes(color) ? `card--${color}` : "";
+}
+
+const formatDayAndMonth = (rawDate, locale = "ru-RU") => {
+  if (!rawDate) return "";
+
+  const date = new Date(rawDate);
+  if (Number.isNaN(date.getTime())) {
+    return String(rawDate);
+  }
+
+  return new Intl.DateTimeFormat(locale, {
+    
+    month: "long",
+    day: "numeric",
+  }).format(date);
 }
 
 export const Card = ({ task }) => {
@@ -10,7 +25,7 @@ export const Card = ({ task }) => {
   const isOverdue = Boolean(task.is_overdue);
   const isFavorite = Boolean(task.is_favorite || task.favorite);
   const isArchive = Boolean(task.is_archived || task.archived);
-  const deadlineText = task.deadline || task.due_date || task.date;
+  const deadlineText = formatDayAndMonth(task.deadline || task.due_date || task.date);
   const taskText = task.text || task.title || task.description || "";
 
   const cardClasses = [

@@ -2,6 +2,7 @@ import useSWR, { mutate } from "swr";
 import useSWRMutation from "swr/mutation";
 import { fetcher, sendRequest } from "./fetcher";
 import useSWRInfinite from "swr/infinite";
+import { useEffect, useState } from "react";
 
 export const TASKS_ENDPOINT = "/tasks";
 export const INITIAL_TASKS_LIMIT = 8;
@@ -32,14 +33,21 @@ export const useTasksPaginated = (
     maxLimit = MAX_SERVER_LIMIT,
   } = {}
 ) => {
+  const [isAllLoaded, setIsAllLoaded] = useState(false);
+
   const cleanParams = Object.fromEntries(
     Object.entries(params || {}).filter(
       ([, v]) => v !== undefined && v !== null && v !== ""
     )
   );
 
+  const paramsKey = JSON.stringify(cleanParams);
   const safePageSize = Math.min(pageSize, maxLimit);
   const safeRestLimit = maxLimit;
+
+  useEffect(() => {
+    setIsAllLoaded(false);
+  }, [paramsKey]);
 
   const getKey = (pageIndex, previousPageData) => {
     if (pageIndex > 0) return null;
@@ -62,17 +70,28 @@ export const useTasksPaginated = (
   };
 
   const swr = useSWRInfinite(getKey, fetcher, {
-    revalidateFirstPage: false,
+    revalidateFirstPage: true,
+    revalidateOnFocus: true,
   });
+
+  useEffect(() => {
+    if (!swr.data || swr.data.length <= 1) {
+      setIsAllLoaded(false);
+    }
+  }, [swr.data]);
 
   const tasks = swr.data ? swr.data.flat() : [];
   const firstPage = swr.data?.[0];
 
-  const hasMore = Array.isArray(firstPage) && firstPage.length >= safePageSize;
+  const hasFirstPageFull =
+    Array.isArray(firstPage) && firstPage.length >= safePageSize;
+
+  const hasMore = hasFirstPageFull && !isAllLoaded;
 
   const loadRest = async () => {
     let currentOffset = tasks.length;
     const collectedChunks = [];
+    let reachedEnd = false;
 
     while (true) {
       const searchParams = new URLSearchParams({
@@ -86,6 +105,7 @@ export const useTasksPaginated = (
       );
 
       if (!Array.isArray(chunk) || chunk.length === 0) {
+        reachedEnd = true;
         break;
       }
 
@@ -93,6 +113,7 @@ export const useTasksPaginated = (
       currentOffset += chunk.length;
 
       if (chunk.length < safeRestLimit) {
+        reachedEnd = true;
         break;
       }
     }
@@ -104,6 +125,10 @@ export const useTasksPaginated = (
       }, false);
     }
 
+    if (reachedEnd || collectedChunks.length === 0) {
+      setIsAllLoaded(true);
+    }
+
     return collectedChunks.flat();
   };
 
@@ -113,7 +138,7 @@ export const useTasksPaginated = (
     hasMore,
     loadRest,
   };
-}
+};
 
 
 /**

@@ -582,3 +582,28 @@ body {
   opacity: 0.6;
   background-color: rgba(255, 0, 0, 0.1);
 }
+
+.container {
+  width: 960px;
+  padding: 0 20px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+.board__tasks,
+.board__tasks.container {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 26px;
+  min-height: 500px;
+}
+
+.card {
+  position: relative;
+  flex: 0 0 210px;
+  width: 210px;
+  min-height: 210px;
+  margin: 0;
+  box-sizing: border-box;
+}

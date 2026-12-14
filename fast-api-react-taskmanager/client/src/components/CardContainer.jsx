@@ -34,7 +34,7 @@ export const CardContainer = ({ filters = {} }) => {
 
   return (
     <>
-      <div className="board__tasks">
+      <div className="board__tasks container">
         {tasks.map((task) => {
           const id = task.id ?? task.task_id;
           return <Card key={id} task={task} />;

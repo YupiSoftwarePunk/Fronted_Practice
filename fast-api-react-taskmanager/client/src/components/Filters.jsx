@@ -18,7 +18,7 @@ export const Filters = ({ filters = {}, onChangeFilters }) => {
         onChange={() => handleChange("all")}
       />
       <label htmlFor="filter__all" className="filter__label">
-        All <span className="filter__all-count">13</span>
+        All <span className="filter__all-count"></span>
       </label>
 
       <input
