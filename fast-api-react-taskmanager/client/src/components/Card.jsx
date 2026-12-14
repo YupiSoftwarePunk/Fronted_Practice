@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { revalidateTasks, usePatchTask } from "../api/tasks";
 import { EditTaskCard } from "./EditTaskCard";
 
 const ALLOWED_CARD_COLORS = ["black", "blue", "yellow", "pink", "red", "green"];
@@ -60,10 +61,16 @@ const hasRepeatingDays = (task) => {
   return false;
 };
 
-export const Card = ({ task, onTaskDeleted }) => {
+const getArchivedState = (task) => {
+  return Boolean(task.is_archived ?? task.archived);
+};
+
+export const Card = ({ task, onTaskDeleted, onTaskUpdated }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [currentTask, setCurrentTask] = useState(task);
   const [isDeleted, setIsDeleted] = useState(false);
+
+  const { trigger: patchTask, isMutating: isArchiving } = usePatchTask();
 
   useEffect(() => {
     setCurrentTask(task);
@@ -81,6 +88,9 @@ export const Card = ({ task, onTaskDeleted }) => {
         onClose={() => setIsEditing(false)}
         onSaved={(updatedTask) => {
           setCurrentTask(updatedTask);
+          if (typeof onTaskUpdated === "function") {
+            onTaskUpdated(updatedTask);
+          }
         }}
         onDeleted={(taskId) => {
           setIsDeleted(true);
@@ -92,6 +102,51 @@ export const Card = ({ task, onTaskDeleted }) => {
     );
   }
 
+  const taskId = currentTask.id ?? currentTask.task_id;
+  const isArchive = getArchivedState(currentTask);
+  const isFavorite = Boolean(currentTask.is_favorite || currentTask.favorite);
+
+  const handleToggleArchive = async () => {
+    if (!taskId || isArchiving) return;
+
+    const nextArchived = !isArchive;
+    const optimisticTask = {
+      ...currentTask,
+      is_archived: nextArchived,
+      archived: nextArchived,
+    };
+
+    setCurrentTask(optimisticTask);
+    if (typeof onTaskUpdated === "function") {
+      onTaskUpdated(optimisticTask);
+    }
+
+    try {
+      const response = await patchTask({
+        taskId,
+        data: { is_archived: nextArchived },
+      });
+      const mergedTask = {
+        ...optimisticTask,
+        ...(response && typeof response === "object" ? response : {}),
+        is_archived:
+          response && typeof response.is_archived === "boolean"
+            ? response.is_archived
+            : nextArchived,
+      };
+      setCurrentTask(mergedTask);
+      if (typeof onTaskUpdated === "function") {
+        onTaskUpdated(mergedTask);
+      }
+      await revalidateTasks();
+    } catch {
+      setCurrentTask(currentTask);
+      if (typeof onTaskUpdated === "function") {
+        onTaskUpdated(currentTask);
+      }
+    }
+  };
+
   const rawDeadline =
     currentTask.deadline || currentTask.due_date || currentTask.date;
   const colorClass = getCardColorClass(currentTask.color);
@@ -101,8 +156,6 @@ export const Card = ({ task, onTaskDeleted }) => {
       hasRepeatingDays(currentTask)
   );
   const isOverdue = isTaskOverdue(currentTask, rawDeadline);
-  const isFavorite = Boolean(currentTask.is_favorite || currentTask.favorite);
-  const isArchive = Boolean(currentTask.is_archived || currentTask.archived);
   const deadlineText = formatDayAndMonth(rawDeadline, "ru-RU");
   const taskText =
     currentTask.text || currentTask.title || currentTask.description || "";
@@ -131,8 +184,10 @@ export const Card = ({ task, onTaskDeleted }) => {
             <button
               type="button"
               className={`card__btn card__btn--archive ${
-                isArchive ? "card__btn--disabled" : ""
+                isArchive ? "card__btn--archived" : ""
               }`}
+              onClick={handleToggleArchive}
+              disabled={isArchiving}
             >
               archive
             </button>

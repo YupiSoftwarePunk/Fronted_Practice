@@ -1,8 +1,23 @@
-import { useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTasks, useTasksPaginated } from "../api/tasks";
 import { Card } from "./Card";
 import { LoadButton } from "./LoadButton";
 import { NewTaskCard } from "./NewTaskCard";
+
+function getTaskId(task) {
+  return task?.id ?? task?.task_id;
+}
+
+function isArchivedTask(task) {
+  return Boolean(task?.is_archived ?? task?.archived);
+}
+
+function hasRepeatingDays(task) {
+  if (task?.repeating_days && typeof task.repeating_days === "object") {
+    return Object.values(task.repeating_days).some(Boolean);
+  }
+  return false;
+}
 
 function getTaskDateValue(task) {
   const raw = task.deadline || task.due_date || task.date;
@@ -52,20 +67,28 @@ function isTodayTask(task) {
 }
 
 function applyFilter(tasks, activeFilter) {
+  if (activeFilter === "archive") {
+    return tasks.filter((task) => isArchivedTask(task));
+  }
+
+  const activeTasks = tasks.filter((task) => !isArchivedTask(task));
+
   switch (activeFilter) {
     case "overdue":
-      return tasks.filter((task) => isOverdueTask(task));
+      return activeTasks.filter((task) => isOverdueTask(task));
     case "today":
-      return tasks.filter((task) => isTodayTask(task));
+      return activeTasks.filter((task) => isTodayTask(task));
     case "favorites":
-      return tasks.filter((task) => Boolean(task.is_favorite || task.favorite));
+      return activeTasks.filter((task) =>
+        Boolean(task.is_favorite || task.favorite)
+      );
     case "repeating":
-      return tasks.filter((task) => Boolean(task.is_repeating || task.repeating));
-    case "archive":
-      return tasks.filter((task) => Boolean(task.is_archived || task.archived));
+      return activeTasks.filter((task) =>
+        Boolean(task.is_repeating || task.repeating || hasRepeatingDays(task))
+      );
     case "all":
     default:
-      return tasks;
+      return activeTasks;
   }
 }
 
@@ -91,6 +114,7 @@ export const CardContainer = ({
   filters = {},
   sortBy = "default",
   onTotalCountChange,
+  onArchiveCountChange,
   isCreating = false,
   onCloseCreating,
 }) => {
@@ -112,21 +136,90 @@ export const CardContainer = ({
 
   const { data: allTasksSummary } = useTasks({ limit: 1000 });
 
-  useEffect(() => {
-    if (typeof onTotalCountChange !== "function") return;
+  const [taskOverrides, setTaskOverrides] = useState({});
+  const [deletedIds, setDeletedIds] = useState({});
+
+  const prevCountsRef = useRef({ active: null, archived: null });
+
+  const mergeWithOverrides = useCallback(
+    (list) => {
+      if (!Array.isArray(list)) return [];
+      return list
+        .filter((task) => !deletedIds[String(getTaskId(task))])
+        .map((task) => {
+          const id = String(getTaskId(task));
+          return taskOverrides[id] ? { ...task, ...taskOverrides[id] } : task;
+        });
+    },
+    [taskOverrides, deletedIds]
+  );
+
+  const mergedPaginatedTasks = useMemo(
+    () => mergeWithOverrides(tasks),
+    [mergeWithOverrides, tasks]
+  );
+
+  const mergedAllTasks = useMemo(() => {
     if (Array.isArray(allTasksSummary)) {
-      onTotalCountChange(allTasksSummary.length);
-    } else if (!hasMore) {
-      onTotalCountChange(tasks.length);
+      return mergeWithOverrides(allTasksSummary);
     }
-  }, [allTasksSummary, hasMore, tasks.length, onTotalCountChange]);
+    return mergedPaginatedTasks;
+  }, [allTasksSummary, mergeWithOverrides, mergedPaginatedTasks]);
+
+  const activeCount = useMemo(
+    () => mergedAllTasks.filter((task) => !isArchivedTask(task)).length,
+    [mergedAllTasks]
+  );
+
+  const archivedCount = useMemo(
+    () => mergedAllTasks.filter((task) => isArchivedTask(task)).length,
+    [mergedAllTasks]
+  );
+
+  useEffect(() => {
+    if (
+      prevCountsRef.current.active !== activeCount &&
+      typeof onTotalCountChange === "function"
+    ) {
+      prevCountsRef.current.active = activeCount;
+      onTotalCountChange(activeCount);
+    }
+
+    if (
+      prevCountsRef.current.archived !== archivedCount &&
+      typeof onArchiveCountChange === "function"
+    ) {
+      prevCountsRef.current.archived = archivedCount;
+      onArchiveCountChange(archivedCount);
+    }
+  }, [activeCount, archivedCount, onTotalCountChange, onArchiveCountChange]);
+
+  const handleTaskUpdated = useCallback((updatedTask) => {
+    const id = getTaskId(updatedTask);
+    if (id === undefined || id === null) return;
+    setTaskOverrides((prev) => ({
+      ...prev,
+      [String(id)]: updatedTask,
+    }));
+  }, []);
+
+  const handleTaskDeleted = useCallback((taskId) => {
+    if (taskId === undefined || taskId === null) return;
+    setDeletedIds((prev) => ({
+      ...prev,
+      [String(taskId)]: true,
+    }));
+  }, []);
 
   const activeFilter = filters.filter || "all";
 
+  const sourceTasks =
+    activeFilter === "all" ? mergedPaginatedTasks : mergedAllTasks;
+
   const visibleTasks = useMemo(() => {
-    const filtered = applyFilter(tasks, activeFilter);
+    const filtered = applyFilter(sourceTasks, activeFilter);
     return applySort(filtered, sortBy);
-  }, [tasks, activeFilter, sortBy]);
+  }, [sourceTasks, activeFilter, sortBy]);
 
   if (isLoading) {
     return (
@@ -156,21 +249,30 @@ export const CardContainer = ({
 
         {visibleTasks.length > 0 ? (
           visibleTasks.map((task) => {
-            const id = task.id ?? task.task_id;
-            return <Card key={id} task={task} />;
+            const id = getTaskId(task);
+            return (
+              <Card
+                key={id}
+                task={task}
+                onTaskUpdated={handleTaskUpdated}
+                onTaskDeleted={handleTaskDeleted}
+              />
+            );
           })
         ) : (
           !isCreating && <p className="board__no-tasks">Задачи не найдены</p>
         )}
       </div>
 
-      <LoadButton
-        hasMore={hasMore}
-        onLoadMore={loadRest}
-        disabled={isValidating}
-      >
-        Загрузить ещё
-      </LoadButton>
+      {activeFilter === "all" && (
+        <LoadButton
+          hasMore={hasMore}
+          onLoadMore={loadRest}
+          disabled={isValidating}
+        >
+          Загрузить ещё
+        </LoadButton>
+      )}
     </>
   );
 };

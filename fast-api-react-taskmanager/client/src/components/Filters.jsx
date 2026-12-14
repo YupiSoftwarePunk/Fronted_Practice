@@ -2,6 +2,7 @@ export const Filters = ({
   filters = {},
   onChangeFilters,
   totalCount = 0,
+  archiveCount = 0,
 }) => {
   const activeFilter = filters.filter || "all";
 
@@ -82,7 +83,7 @@ export const Filters = ({
         onChange={() => handleChange("archive")}
       />
       <label htmlFor="filter__archive" className="filter__label">
-        Archive <span className="filter__archive-count">115</span>
+        Archive <span className="filter__archive-count">{archiveCount}</span>
       </label>
     </section>
   );

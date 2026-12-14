@@ -626,3 +626,12 @@ body {
   font-size: 12px;
   margin: 6px 0;
 }
+
+.card__btn--archive {
+  color: #000000;
+  transition: color 0.15s ease;
+}
+
+.card__btn--archive.card__btn--archived {
+  color: #8a8a8a;
+}
