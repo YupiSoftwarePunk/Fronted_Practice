@@ -1,8 +1,8 @@
-const ALLOWED_CARD_COLORS = ["black", "blue", "yellow", "pink", "red"];
+const ALLOWED_CARD_COLORS = ["black", "blue", "yellow", "pink", "red", "green"];
 
 const getCardColorClass = (color) => {
   return ALLOWED_CARD_COLORS.includes(color) ? `card--${color}` : "";
-}
+};
 
 const formatDayAndMonth = (rawDate, locale = "ru-RU") => {
   if (!rawDate) return "";
@@ -12,12 +12,11 @@ const formatDayAndMonth = (rawDate, locale = "ru-RU") => {
     return String(rawDate);
   }
 
-  return new Intl.DateTimeFormat(locale, {
-    
-    month: "long",
-    day: "numeric",
-  }).format(date);
-}
+  const day = new Intl.DateTimeFormat(locale, { day: "numeric" }).format(date);
+  const month = new Intl.DateTimeFormat(locale, { month: "long" }).format(date);
+
+  return `${day} ${month}`;
+};
 
 const isTaskOverdue = (task, rawDate) => {
   if (typeof task.is_overdue === "boolean") {
@@ -51,14 +50,23 @@ const isTaskOverdue = (task, rawDate) => {
   return deadlineTime < Date.now();
 };
 
+const hasRepeatingDays = (task) => {
+  if (task.repeating_days && typeof task.repeating_days === "object") {
+    return Object.values(task.repeating_days).some(Boolean);
+  }
+  return false;
+};
+
 export const Card = ({ task }) => {
   const rawDeadline = task.deadline || task.due_date || task.date;
   const colorClass = getCardColorClass(task.color);
-  const isRepeating = Boolean(task.is_repeating || task.repeating);
+  const isRepeating = Boolean(
+    task.is_repeating || task.repeating || hasRepeatingDays(task)
+  );
   const isOverdue = isTaskOverdue(task, rawDeadline);
   const isFavorite = Boolean(task.is_favorite || task.favorite);
   const isArchive = Boolean(task.is_archived || task.archived);
-  const deadlineText = formatDayAndMonth(task.deadline || task.due_date || task.date);
+  const deadlineText = formatDayAndMonth(rawDeadline, "ru-RU");
   const taskText = task.text || task.title || task.description || "";
 
   const cardClasses = [

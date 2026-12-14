@@ -25,7 +25,10 @@ export const NewTaskCard = ({ onCancel, onCreated }) => {
   const { trigger: createTask, isMutating, error } = useCreateTask();
 
   const toggleDay = (day) => {
-    setRepeatDays((prev) => ({ ...prev, [day]: !prev[day] }));
+    setRepeatingDays((prev) => ({
+      ...prev,
+      [day]: !prev[day],
+    }));
   };
 
   const handleToggleRepeat = () => {
@@ -43,13 +46,17 @@ export const NewTaskCard = ({ onCancel, onCreated }) => {
     const trimmedDescription = description.trim();
     if (!trimmedDescription) return;
 
+    const hasSelectedDays = Object.values(repeatingDays).some(Boolean);
+    const activeRepeatDays = isRepeating ? repeatingDays : INITIAL_REPEAT_DAYS;
+
     const payload = {
       color,
       description: trimmedDescription,
       due_date: hasDate && dateValue ? new Date(dateValue).toISOString() : null,
       is_archived: false,
       is_favorite: false,
-      repeating_days: isRepeating ? repeatingDays : INITIAL_REPEAT_DAYS,
+      is_repeating: isRepeating && hasSelectedDays,
+      repeating_days: activeRepeatDays,
     };
 
     try {
@@ -58,15 +65,17 @@ export const NewTaskCard = ({ onCancel, onCreated }) => {
         onCreated();
       }
     } catch {
-      
+      // Ошибка отображается через `error` из useSWRMutation
     }
   };
+
+  const hasAnyRepeatDay = Object.values(repeatingDays).some(Boolean);
 
   const cardClasses = [
     "card",
     "card--edit",
     `card--${color}`,
-    isRepeating ? "card--repeat" : "",
+    isRepeating && hasAnyRepeatDay ? "card--repeat" : "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -129,7 +138,7 @@ export const NewTaskCard = ({ onCancel, onCreated }) => {
                   onClick={handleToggleRepeat}
                   disabled={isMutating}
                 >
-                  repeat:
+                  repeat:{" "}
                   <span className="card__repeat-status">
                     {isRepeating ? "yes" : "no"}
                   </span>
@@ -148,7 +157,7 @@ export const NewTaskCard = ({ onCancel, onCreated }) => {
                               className="visually-hidden card__repeat-day-input"
                               name="repeat"
                               value={day}
-                              checked={repeatingDays[day]}
+                              checked={Boolean(repeatingDays[day])}
                               onChange={() => toggleDay(day)}
                             />
                             <label
