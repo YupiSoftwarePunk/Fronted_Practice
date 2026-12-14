@@ -607,3 +607,22 @@ body {
   margin: 0;
   box-sizing: border-box;
 }
+
+.control__button--active,
+.control__button:disabled {
+  font-weight: bold;
+  text-shadow: 1px 0 0 #000000;
+  opacity: 1;
+  cursor: default;
+}
+
+.card--edit .card__text {
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  border-radius: 2px;
+}
+
+.card__error {
+  color: #f11a1a;
+  font-size: 12px;
+  margin: 6px 0;
+}

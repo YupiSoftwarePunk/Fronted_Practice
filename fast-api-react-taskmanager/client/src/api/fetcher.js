@@ -6,6 +6,22 @@ const buildUrl = (path) => {
   return `${BASE_URL}${normalizedPath}`;
 };
 
+function formatErrorDetail(detail) {
+  if (!detail) return "Validation error";
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail)) {
+    return detail
+      .map((item) => {
+        if (typeof item === "string") return item;
+        const field = Array.isArray(item?.loc) ? item.loc.join(".") : "";
+        const msg = item?.msg || JSON.stringify(item);
+        return field ? `${field}: ${msg}` : msg;
+      })
+      .join("; ");
+  }
+  return JSON.stringify(detail);
+}
+
 const parseResponse = async (response) => {
   if (!response.ok) {
     let errorMessage = `Ошибка запроса (${response.status})`;
@@ -17,7 +33,7 @@ const parseResponse = async (response) => {
       // тело ответа не JSON
     }
 
-    throw new Error(errorMessage, {
+    throw new Error(formatErrorDetail(errorMessage), {
       cause: { status: response.status },
     });
   }

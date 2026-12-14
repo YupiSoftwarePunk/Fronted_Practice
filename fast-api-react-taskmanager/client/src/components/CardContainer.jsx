@@ -2,6 +2,7 @@ import { useEffect, useMemo } from "react";
 import { useTasks, useTasksPaginated } from "../api/tasks";
 import { Card } from "./Card";
 import { LoadButton } from "./LoadButton";
+import { NewTaskCard } from "./NewTaskCard";
 
 function getTaskDateValue(task) {
   const raw = task.deadline || task.due_date || task.date;
@@ -76,7 +77,6 @@ function applySort(tasks, sortBy) {
     const timeA = getTaskDateValue(a);
     const timeB = getTaskDateValue(b);
 
-    // Задачи без даты ставим в конец
     if (timeA === null && timeB === null) return 0;
     if (timeA === null) return 1;
     if (timeB === null) return -1;
@@ -91,6 +91,8 @@ export const CardContainer = ({
   filters = {},
   sortBy = "default",
   onTotalCountChange,
+  isCreating = false,
+  onCloseCreating,
 }) => {
   const {
     tasks,
@@ -108,7 +110,6 @@ export const CardContainer = ({
     }
   );
 
-  // Запрашиваем список с максимальным разрешённым на сервере лимитом 1000 для точного счётчика All
   const { data: allTasksSummary } = useTasks({ limit: 1000 });
 
   useEffect(() => {
@@ -146,13 +147,20 @@ export const CardContainer = ({
   return (
     <>
       <div className="board__tasks container">
+        {Boolean(isCreating) && (
+          <NewTaskCard
+            onCancel={onCloseCreating}
+            onCreated={onCloseCreating}
+          />
+        )}
+
         {visibleTasks.length > 0 ? (
           visibleTasks.map((task) => {
             const id = task.id ?? task.task_id;
             return <Card key={id} task={task} />;
           })
         ) : (
-          <p className="board__no-tasks">Задачи не найдены</p>
+          !isCreating && <p className="board__no-tasks">Задачи не найдены</p>
         )}
       </div>
 

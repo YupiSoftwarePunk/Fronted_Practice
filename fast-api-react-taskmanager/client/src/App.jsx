@@ -10,10 +10,14 @@ function App() {
   const [filters, setFilters] = useState({ filter: "all" });
   const [sortBy, setSortBy] = useState("default");
   const [totalCount, setTotalCount] = useState(0);
+  const [isCreating, setIsCreating] = useState(false);
 
   return (
     <main className="main">
-      <Header />
+      <Header
+        isCreating={isCreating}
+        onAddTask={() => setIsCreating(true)}
+      />
       <Filters
         filters={filters}
         onChangeFilters={setFilters}
@@ -24,6 +28,8 @@ function App() {
         filters={filters}
         sortBy={sortBy}
         onTotalCountChange={setTotalCount}
+        isCreating={isCreating}
+        onCloseCreating={() => setIsCreating(false)}
       />
     </main>
   );
