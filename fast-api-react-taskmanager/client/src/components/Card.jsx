@@ -19,10 +19,43 @@ const formatDayAndMonth = (rawDate, locale = "ru-RU") => {
   }).format(date);
 }
 
+const isTaskOverdue = (task, rawDate) => {
+  if (typeof task.is_overdue === "boolean") {
+    return task.is_overdue;
+  }
+  if (typeof task.overdue === "boolean") {
+    return task.overdue;
+  }
+  if (!rawDate) {
+    return false;
+  }
+
+  const parsed = new Date(rawDate);
+  if (Number.isNaN(parsed.getTime())) {
+    return false;
+  }
+
+  const isDateOnly = /^\d{4}-\d{2}-\d{2}$/.test(String(rawDate).trim());
+  const deadlineTime = isDateOnly
+    ? new Date(
+        parsed.getFullYear(),
+        parsed.getMonth(),
+        parsed.getDate(),
+        23,
+        59,
+        59,
+        999
+      ).getTime()
+    : parsed.getTime();
+
+  return deadlineTime < Date.now();
+};
+
 export const Card = ({ task }) => {
+  const rawDeadline = task.deadline || task.due_date || task.date;
   const colorClass = getCardColorClass(task.color);
   const isRepeating = Boolean(task.is_repeating || task.repeating);
-  const isOverdue = Boolean(task.is_overdue);
+  const isOverdue = isTaskOverdue(task, rawDeadline);
   const isFavorite = Boolean(task.is_favorite || task.favorite);
   const isArchive = Boolean(task.is_archived || task.archived);
   const deadlineText = formatDayAndMonth(task.deadline || task.due_date || task.date);

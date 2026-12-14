@@ -1,4 +1,8 @@
-export const Filters = ({ filters = {}, onChangeFilters }) => {
+export const Filters = ({
+  filters = {},
+  onChangeFilters,
+  totalCount = 0,
+}) => {
   const activeFilter = filters.filter || "all";
 
   const handleChange = (value) => {
@@ -18,7 +22,7 @@ export const Filters = ({ filters = {}, onChangeFilters }) => {
         onChange={() => handleChange("all")}
       />
       <label htmlFor="filter__all" className="filter__label">
-        All <span className="filter__all-count"></span>
+        All <span className="filter__all-count">{totalCount}</span>
       </label>
 
       <input
@@ -26,7 +30,6 @@ export const Filters = ({ filters = {}, onChangeFilters }) => {
         id="filter__overdue"
         className="filter__input visually-hidden"
         name="filter"
-        disabled
         checked={activeFilter === "overdue"}
         onChange={() => handleChange("overdue")}
       />
@@ -39,7 +42,6 @@ export const Filters = ({ filters = {}, onChangeFilters }) => {
         id="filter__today"
         className="filter__input visually-hidden"
         name="filter"
-        disabled
         checked={activeFilter === "today"}
         onChange={() => handleChange("today")}
       />
