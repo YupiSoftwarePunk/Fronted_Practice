@@ -22,7 +22,7 @@ export const useTasks = (params) => {
   const key = queryString ? `${TASKS_ENDPOINT}?${queryString}` : TASKS_ENDPOINT;
 
   return useSWR(key, fetcher);
-}
+};
 
 export const useTasksPaginated = (
   params = {},
@@ -140,7 +140,6 @@ export const useTasksPaginated = (
   };
 };
 
-
 /**
  * POST /api/v1/tasks — создание задачи
  */
@@ -153,38 +152,49 @@ export const useCreateTask = () => {
       onSuccess: () => revalidateTasks(),
     }
   );
-}
+};
 
 /**
  * PATCH /api/v1/tasks/{task_id} — частичное обновление задачи
  */
 export const usePatchTask = () => {
-  return useSWRMutation(TASKS_ENDPOINT, (url, { arg }) => {
-    const { taskId, data } = arg;
-    return sendRequest(`${url}/${taskId}`, {
-      arg: {
-        method: "PATCH",
-        body: data,
-      },
-    });
-  });
-}
+  return useSWRMutation(
+    TASKS_ENDPOINT,
+    (url, { arg }) => {
+      const { taskId, data } = arg;
+      return sendRequest(`${url}/${taskId}`, {
+        arg: {
+          method: "PATCH",
+          body: data,
+        },
+      });
+    },
+    {
+      onSuccess: () => revalidateTasks(),
+    }
+  );
+};
 
 /**
  * DELETE /api/v1/tasks/{task_id} — удаление задачи
  */
 export const useDeleteTask = () => {
-  return useSWRMutation(TASKS_ENDPOINT, (url, { arg: taskId }) =>
-    sendRequest(`${url}/${taskId}`, {
-      arg: {
-        method: "DELETE",
-      },
-    })
+  return useSWRMutation(
+    TASKS_ENDPOINT,
+    (url, { arg: taskId }) =>
+      sendRequest(`${url}/${taskId}`, {
+        arg: {
+          method: "DELETE",
+        },
+      }),
+    {
+      onSuccess: () => revalidateTasks(),
+    }
   );
-}
+};
 
 export const revalidateTasks = () => {
   return mutate(
     (key) => typeof key === "string" && key.startsWith(TASKS_ENDPOINT)
   );
-}
+};

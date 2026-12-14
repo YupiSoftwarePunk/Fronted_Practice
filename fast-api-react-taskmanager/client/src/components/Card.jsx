@@ -1,3 +1,6 @@
+import { useEffect, useState } from "react";
+import { EditTaskCard } from "./EditTaskCard";
+
 const ALLOWED_CARD_COLORS = ["black", "blue", "yellow", "pink", "red", "green"];
 
 const getCardColorClass = (color) => {
@@ -57,17 +60,52 @@ const hasRepeatingDays = (task) => {
   return false;
 };
 
-export const Card = ({ task }) => {
-  const rawDeadline = task.deadline || task.due_date || task.date;
-  const colorClass = getCardColorClass(task.color);
+export const Card = ({ task, onTaskDeleted }) => {
+  const [isEditing, setIsEditing] = useState(false);
+  const [currentTask, setCurrentTask] = useState(task);
+  const [isDeleted, setIsDeleted] = useState(false);
+
+  useEffect(() => {
+    setCurrentTask(task);
+    setIsDeleted(false);
+  }, [task]);
+
+  if (isDeleted) {
+    return null;
+  }
+
+  if (isEditing) {
+    return (
+      <EditTaskCard
+        task={currentTask}
+        onClose={() => setIsEditing(false)}
+        onSaved={(updatedTask) => {
+          setCurrentTask(updatedTask);
+        }}
+        onDeleted={(taskId) => {
+          setIsDeleted(true);
+          if (typeof onTaskDeleted === "function") {
+            onTaskDeleted(taskId);
+          }
+        }}
+      />
+    );
+  }
+
+  const rawDeadline =
+    currentTask.deadline || currentTask.due_date || currentTask.date;
+  const colorClass = getCardColorClass(currentTask.color);
   const isRepeating = Boolean(
-    task.is_repeating || task.repeating || hasRepeatingDays(task)
+    currentTask.is_repeating ||
+      currentTask.repeating ||
+      hasRepeatingDays(currentTask)
   );
-  const isOverdue = isTaskOverdue(task, rawDeadline);
-  const isFavorite = Boolean(task.is_favorite || task.favorite);
-  const isArchive = Boolean(task.is_archived || task.archived);
+  const isOverdue = isTaskOverdue(currentTask, rawDeadline);
+  const isFavorite = Boolean(currentTask.is_favorite || currentTask.favorite);
+  const isArchive = Boolean(currentTask.is_archived || currentTask.archived);
   const deadlineText = formatDayAndMonth(rawDeadline, "ru-RU");
-  const taskText = task.text || task.title || task.description || "";
+  const taskText =
+    currentTask.text || currentTask.title || currentTask.description || "";
 
   const cardClasses = [
     "card",
@@ -83,7 +121,11 @@ export const Card = ({ task }) => {
       <div className="card__form">
         <div className="card__inner">
           <div className="card__control">
-            <button type="button" className="card__btn card__btn--edit">
+            <button
+              type="button"
+              className="card__btn card__btn--edit"
+              onClick={() => setIsEditing(true)}
+            >
               edit
             </button>
             <button
