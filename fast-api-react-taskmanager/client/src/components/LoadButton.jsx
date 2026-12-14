@@ -1,17 +1,36 @@
+import { useState } from "react";
+
 export const LoadButton = ({
-  onClick,
+  hasMore = false,
+  onLoadMore,
   disabled = false,
-  isLoading = false,
   children = "load more",
+  loadingText = "loading...",
 }) => {
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+
+  if (!hasMore || typeof onLoadMore !== "function") {
+    return null;
+  }
+
+  const handleClick = async () => {
+    try {
+      setIsLoadingMore(true);
+      await onLoadMore();
+    } 
+    finally {
+      setIsLoadingMore(false);
+    }
+  };
+
   return (
     <button
       className="load-more"
       type="button"
-      onClick={onClick}
-      disabled={disabled || isLoading}
+      onClick={handleClick}
+      disabled={disabled || isLoadingMore}
     >
-      {isLoading ? "loading..." : children}
+      {isLoadingMore ? loadingText : children}
     </button>
   );
 };
