@@ -4,11 +4,13 @@ import { fetcher, sendRequest } from "./fetcher";
 import useSWRInfinite from "swr/infinite";
 
 export const TASKS_ENDPOINT = "/tasks";
+export const INITIAL_TASKS_LIMIT = 8;
+export const MAX_SERVER_LIMIT = 1000;
 
 /**
  * GET /api/v1/tasks — получение списка задач
  */
-export function useTasks(params) {
+export const useTasks = (params) => {
   const searchParams = new URLSearchParams();
   if (params) {
     Object.entries(params).forEach(([k, v]) => {
@@ -21,19 +23,23 @@ export function useTasks(params) {
   return useSWR(key, fetcher);
 }
 
-export function useTasksPaginated(
+export const useTasksPaginated = (
   params = {},
   {
     limitParam = "limit",
     offsetParam = "offset",
     pageSize = INITIAL_TASKS_LIMIT,
+    maxLimit = MAX_SERVER_LIMIT,
   } = {}
-) {
+) => {
   const cleanParams = Object.fromEntries(
     Object.entries(params || {}).filter(
       ([, v]) => v !== undefined && v !== null && v !== ""
     )
   );
+
+  const safePageSize = Math.min(pageSize, maxLimit);
+  const safeRestLimit = maxLimit;
 
   const getKey = (pageIndex, previousPageData) => {
     if (pageIndex > 0) return null;
@@ -48,7 +54,7 @@ export function useTasksPaginated(
 
     const searchParams = new URLSearchParams({
       ...cleanParams,
-      [limitParam]: String(pageSize),
+      [limitParam]: String(safePageSize),
       [offsetParam]: "0",
     });
 
@@ -62,28 +68,43 @@ export function useTasksPaginated(
   const tasks = swr.data ? swr.data.flat() : [];
   const firstPage = swr.data?.[0];
 
-  // Если первая страница вернула ровно pageSize элементов (8), скорее всего есть ещё
-  const hasMore = Array.isArray(firstPage) && firstPage.length >= pageSize;
+  const hasMore = Array.isArray(firstPage) && firstPage.length >= safePageSize;
 
-  // Догрузить все оставшиеся карточки начиная с текущего количества
   const loadRest = async () => {
-    const currentOffset = tasks.length;
-    const searchParams = new URLSearchParams({
-      ...cleanParams,
-      [limitParam]: "10000",
-      [offsetParam]: String(currentOffset),
-    });
+    let currentOffset = tasks.length;
+    const collectedChunks = [];
 
-    const restTasks = await fetcher(
-      `${TASKS_ENDPOINT}?${searchParams.toString()}`
-    );
+    while (true) {
+      const searchParams = new URLSearchParams({
+        ...cleanParams,
+        [limitParam]: String(safeRestLimit),
+        [offsetParam]: String(currentOffset),
+      });
 
-    await swr.mutate((pages) => {
-      if (!pages) return [restTasks];
-      return [...pages, restTasks];
-    }, false);
+      const chunk = await fetcher(
+        `${TASKS_ENDPOINT}?${searchParams.toString()}`
+      );
 
-    return restTasks;
+      if (!Array.isArray(chunk) || chunk.length === 0) {
+        break;
+      }
+
+      collectedChunks.push(chunk);
+      currentOffset += chunk.length;
+
+      if (chunk.length < safeRestLimit) {
+        break;
+      }
+    }
+
+    if (collectedChunks.length > 0) {
+      await swr.mutate((pages) => {
+        if (!pages) return collectedChunks;
+        return [...pages, ...collectedChunks];
+      }, false);
+    }
+
+    return collectedChunks.flat();
   };
 
   return {
@@ -98,7 +119,7 @@ export function useTasksPaginated(
 /**
  * POST /api/v1/tasks — создание задачи
  */
-export function useCreateTask() {
+export const useCreateTask = () => {
   return useSWRMutation(
     TASKS_ENDPOINT,
     (url, { arg: newTask }) =>
@@ -112,7 +133,7 @@ export function useCreateTask() {
 /**
  * PATCH /api/v1/tasks/{task_id} — частичное обновление задачи
  */
-export function usePatchTask() {
+export const usePatchTask = () => {
   return useSWRMutation(TASKS_ENDPOINT, (url, { arg }) => {
     const { taskId, data } = arg;
     return sendRequest(`${url}/${taskId}`, {
@@ -127,7 +148,7 @@ export function usePatchTask() {
 /**
  * DELETE /api/v1/tasks/{task_id} — удаление задачи
  */
-export function useDeleteTask() {
+export const useDeleteTask = () => {
   return useSWRMutation(TASKS_ENDPOINT, (url, { arg: taskId }) =>
     sendRequest(`${url}/${taskId}`, {
       arg: {
@@ -137,7 +158,7 @@ export function useDeleteTask() {
   );
 }
 
-export function revalidateTasks() {
+export const revalidateTasks = () => {
   return mutate(
     (key) => typeof key === "string" && key.startsWith(TASKS_ENDPOINT)
   );

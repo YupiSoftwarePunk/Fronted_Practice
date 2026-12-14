@@ -1,12 +1,12 @@
 const BASE_URL = "http://localhost:8000/api/v1";
 const AUTHORIZATION = "Basic hS2sfS44wcl1sa2j";
 
-function buildUrl(path) {
+const buildUrl = (path) => {
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
   return `${BASE_URL}${normalizedPath}`;
-}
+};
 
-async function parseResponse(response) {
+const parseResponse = async (response) => {
   if (!response.ok) {
     let errorMessage = `Ошибка запроса (${response.status})`;
     try {
