@@ -65,12 +65,16 @@ const getArchivedState = (task) => {
   return Boolean(task.is_archived ?? task.archived);
 };
 
+const getFavoriteState = (task) => {
+  return Boolean(task.is_favorite ?? task.favorite);
+};
+
 export const Card = ({ task, onTaskDeleted, onTaskUpdated }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [currentTask, setCurrentTask] = useState(task);
   const [isDeleted, setIsDeleted] = useState(false);
 
-  const { trigger: patchTask, isMutating: isArchiving } = usePatchTask();
+  const { trigger: patchTask, isMutating: isPatching } = usePatchTask();
 
   useEffect(() => {
     setCurrentTask(task);
@@ -104,10 +108,10 @@ export const Card = ({ task, onTaskDeleted, onTaskUpdated }) => {
 
   const taskId = currentTask.id ?? currentTask.task_id;
   const isArchive = getArchivedState(currentTask);
-  const isFavorite = Boolean(currentTask.is_favorite || currentTask.favorite);
+  const isFavorite = getFavoriteState(currentTask);
 
   const handleToggleArchive = async () => {
-    if (!taskId || isArchiving) return;
+    if (!taskId || isPatching) return;
 
     const nextArchived = !isArchive;
     const optimisticTask = {
@@ -133,6 +137,47 @@ export const Card = ({ task, onTaskDeleted, onTaskUpdated }) => {
           response && typeof response.is_archived === "boolean"
             ? response.is_archived
             : nextArchived,
+      };
+      setCurrentTask(mergedTask);
+      if (typeof onTaskUpdated === "function") {
+        onTaskUpdated(mergedTask);
+      }
+      await revalidateTasks();
+    } catch {
+      setCurrentTask(currentTask);
+      if (typeof onTaskUpdated === "function") {
+        onTaskUpdated(currentTask);
+      }
+    }
+  };
+
+  const handleToggleFavorite = async () => {
+    if (!taskId || isPatching) return;
+
+    const nextFavorite = !isFavorite;
+    const optimisticTask = {
+      ...currentTask,
+      is_favorite: nextFavorite,
+      favorite: nextFavorite,
+    };
+
+    setCurrentTask(optimisticTask);
+    if (typeof onTaskUpdated === "function") {
+      onTaskUpdated(optimisticTask);
+    }
+
+    try {
+      const response = await patchTask({
+        taskId,
+        data: { is_favorite: nextFavorite },
+      });
+      const mergedTask = {
+        ...optimisticTask,
+        ...(response && typeof response === "object" ? response : {}),
+        is_favorite:
+          response && typeof response.is_favorite === "boolean"
+            ? response.is_favorite
+            : nextFavorite,
       };
       setCurrentTask(mergedTask);
       if (typeof onTaskUpdated === "function") {
@@ -187,17 +232,19 @@ export const Card = ({ task, onTaskDeleted, onTaskUpdated }) => {
                 isArchive ? "card__btn--archived" : ""
               }`}
               onClick={handleToggleArchive}
-              disabled={isArchiving}
+              disabled={isPatching}
             >
               archive
             </button>
             <button
-              type="button"
-              className={`card__btn card__btn--favorites ${
-                isFavorite ? "" : "card__btn--disabled"
-              }`}
-            >
-              favorites
+                type="button"
+                className={`card__btn card__btn--favorites ${
+                    isFavorite ? "card__btn--disabled" : ""
+                }`}
+                onClick={handleToggleFavorite}
+                disabled={isPatching}
+                >
+                favorites
             </button>
           </div>
 

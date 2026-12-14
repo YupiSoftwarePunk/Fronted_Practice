@@ -12,6 +12,10 @@ function isArchivedTask(task) {
   return Boolean(task?.is_archived ?? task?.archived);
 }
 
+function isFavoriteTask(task) {
+  return Boolean(task?.is_favorite ?? task?.favorite);
+}
+
 function hasRepeatingDays(task) {
   if (task?.repeating_days && typeof task.repeating_days === "object") {
     return Object.values(task.repeating_days).some(Boolean);
@@ -71,6 +75,10 @@ function applyFilter(tasks, activeFilter) {
     return tasks.filter((task) => isArchivedTask(task));
   }
 
+  if (activeFilter === "favorites") {
+    return tasks.filter((task) => isFavoriteTask(task));
+  }
+
   const activeTasks = tasks.filter((task) => !isArchivedTask(task));
 
   switch (activeFilter) {
@@ -78,10 +86,6 @@ function applyFilter(tasks, activeFilter) {
       return activeTasks.filter((task) => isOverdueTask(task));
     case "today":
       return activeTasks.filter((task) => isTodayTask(task));
-    case "favorites":
-      return activeTasks.filter((task) =>
-        Boolean(task.is_favorite || task.favorite)
-      );
     case "repeating":
       return activeTasks.filter((task) =>
         Boolean(task.is_repeating || task.repeating || hasRepeatingDays(task))
@@ -115,6 +119,7 @@ export const CardContainer = ({
   sortBy = "default",
   onTotalCountChange,
   onArchiveCountChange,
+  onFavoritesCountChange,
   isCreating = false,
   onCloseCreating,
 }) => {
@@ -139,7 +144,11 @@ export const CardContainer = ({
   const [taskOverrides, setTaskOverrides] = useState({});
   const [deletedIds, setDeletedIds] = useState({});
 
-  const prevCountsRef = useRef({ active: null, archived: null });
+  const prevCountsRef = useRef({
+    active: null,
+    archived: null,
+    favorites: null,
+  });
 
   const mergeWithOverrides = useCallback(
     (list) => {
@@ -176,6 +185,11 @@ export const CardContainer = ({
     [mergedAllTasks]
   );
 
+  const favoritesCount = useMemo(
+    () => mergedAllTasks.filter((task) => isFavoriteTask(task)).length,
+    [mergedAllTasks]
+  );
+
   useEffect(() => {
     if (
       prevCountsRef.current.active !== activeCount &&
@@ -192,7 +206,22 @@ export const CardContainer = ({
       prevCountsRef.current.archived = archivedCount;
       onArchiveCountChange(archivedCount);
     }
-  }, [activeCount, archivedCount, onTotalCountChange, onArchiveCountChange]);
+
+    if (
+      prevCountsRef.current.favorites !== favoritesCount &&
+      typeof onFavoritesCountChange === "function"
+    ) {
+      prevCountsRef.current.favorites = favoritesCount;
+      onFavoritesCountChange(favoritesCount);
+    }
+  }, [
+    activeCount,
+    archivedCount,
+    favoritesCount,
+    onTotalCountChange,
+    onArchiveCountChange,
+    onFavoritesCountChange,
+  ]);
 
   const handleTaskUpdated = useCallback((updatedTask) => {
     const id = getTaskId(updatedTask);

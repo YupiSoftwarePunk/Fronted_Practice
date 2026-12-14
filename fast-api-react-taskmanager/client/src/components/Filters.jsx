@@ -3,6 +3,7 @@ export const Filters = ({
   onChangeFilters,
   totalCount = 0,
   archiveCount = 0,
+  favoritesCount = 0,
 }) => {
   const activeFilter = filters.filter || "all";
 
@@ -59,7 +60,7 @@ export const Filters = ({
         onChange={() => handleChange("favorites")}
       />
       <label htmlFor="filter__favorites" className="filter__label">
-        Favorites <span className="filter__favorites-count">1</span>
+        Favorites <span className="filter__favorites-count">{favoritesCount}</span>
       </label>
 
       <input

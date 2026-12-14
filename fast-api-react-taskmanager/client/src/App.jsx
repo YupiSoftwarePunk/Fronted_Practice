@@ -10,6 +10,7 @@ function App() {
   const [sortBy, setSortBy] = useState("default");
   const [totalCount, setTotalCount] = useState(0);
   const [archiveCount, setArchiveCount] = useState(0);
+  const [favoritesCount, setFavoritesCount] = useState(0);
   const [isCreating, setIsCreating] = useState(false);
 
   return (
@@ -23,6 +24,7 @@ function App() {
         onChangeFilters={setFilters}
         totalCount={totalCount}
         archiveCount={archiveCount}
+        favoritesCount={favoritesCount}
       />
       <Sorting sortBy={sortBy} onChangeSort={setSortBy} />
       <CardContainer
@@ -30,6 +32,7 @@ function App() {
         sortBy={sortBy}
         onTotalCountChange={setTotalCount}
         onArchiveCountChange={setArchiveCount}
+        onFavoritesCountChange={setFavoritesCount}
         isCreating={isCreating}
         onCloseCreating={() => setIsCreating(false)}
       />

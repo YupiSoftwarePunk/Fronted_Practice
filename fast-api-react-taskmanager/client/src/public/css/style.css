@@ -635,3 +635,18 @@ body {
 .card__btn--archive.card__btn--archived {
   color: #8a8a8a;
 }
+
+.card__btn--favorites.card__btn--favorites-active {
+  color: #000000;
+  opacity: 1;
+}
+
+.card__btn--favorites {
+  color: #000000;
+  opacity: 1;
+}
+
+.card__btn--favorites.card__btn--disabled {
+  color: #8a8a8a;
+  opacity: 0.6;
+}
